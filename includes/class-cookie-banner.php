@@ -68,7 +68,7 @@ class Evive_Cookie_Banner {
         $status = self::plugin_status();
         $raw    = get_option(self::OPTION, null);
         return rest_ensure_response(array_merge($status, [
-            'blog_id'  => get_current_blog_id(),
+            'blog_id'       => get_current_blog_id(),
             'stored'        => is_array($raw),
             'settings'      => self::pick(is_array($raw) ? $raw : []),
             'defaults_used' => self::defaults_used(is_array($raw) ? $raw : []),
