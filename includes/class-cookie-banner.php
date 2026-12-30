@@ -5,7 +5,8 @@ if (!defined('ABSPATH')) exit;
  * evive #882: read and set the evive Cookie Banner settings (plugin evive-cookie-banner, option `evive_cookie_banner`).
  *
  * GET  /evive/v1/cookie-banner  installed/active/version of the banner plugin and its settings
- *                               (mode, gtm_id, privacy_url, language, revision).
+ *                               (mode, gtm_id, privacy_url, language, revision; a key not stored gets the banner's
+ *                               default and is listed in defaults_used).
  * POST /evive/v1/cookie-banner  {gtm_id?, privacy_url?} (null = remove the key): writes only those keys into the option of the site of the
  *                               request (Multisite: get_option/update_option are per site), keeps every other key,
  *                               returns the old values so evive can undo, and purges the page caches (the banner's
@@ -19,6 +20,9 @@ class Evive_Cookie_Banner {
     const PLUGIN = 'evive-cookie-banner/evive-cookie-banner.php';
     const OPTION = 'evive_cookie_banner';
     const KEYS   = ['mode', 'gtm_id', 'privacy_url', 'language', 'revision'];
+    // What evive-cookie-banner 1.2.0 uses for a key the option doesn't have (seen in its eviveCookieBannerConfig on a
+    // fresh site, 30 Dec 2026). GET reports these as the value and names them in "defaults_used".
+    const DEFAULTS = ['mode' => 'preview', 'gtm_id' => '', 'privacy_url' => '', 'language' => 'site', 'revision' => 1];
 
     public function register_routes() {
         register_rest_route('evive/v1', '/cookie-banner', [
@@ -49,11 +53,15 @@ class Evive_Cookie_Banner {
         ];
     }
 
-    /** The settings evive works with; a key the option doesn't have is null (the banner then uses its own default). */
+    /** The settings evive works with; a key the option doesn't have gets the banner's default. */
     private static function pick(array $opt): array {
         $out = [];
-        foreach (self::KEYS as $k) $out[$k] = array_key_exists($k, $opt) ? $opt[$k] : null;
+        foreach (self::KEYS as $k) $out[$k] = array_key_exists($k, $opt) ? $opt[$k] : self::DEFAULTS[$k];
         return $out;
+    }
+
+    private static function defaults_used(array $opt): array {
+        return array_values(array_filter(self::KEYS, function ($k) use ($opt) { return !array_key_exists($k, $opt); }));
     }
 
     public function get_settings(WP_REST_Request $request) {
@@ -61,8 +69,9 @@ class Evive_Cookie_Banner {
         $raw    = get_option(self::OPTION, null);
         return rest_ensure_response(array_merge($status, [
             'blog_id'  => get_current_blog_id(),
-            'stored'   => is_array($raw),
-            'settings' => self::pick(is_array($raw) ? $raw : []),
+            'stored'        => is_array($raw),
+            'settings'      => self::pick(is_array($raw) ? $raw : []),
+            'defaults_used' => self::defaults_used(is_array($raw) ? $raw : []),
         ]));
     }
 
@@ -139,8 +148,9 @@ class Evive_Cookie_Banner {
             'blog_id'  => get_current_blog_id(),
             'old'      => $old,
             'new'      => $new,
-            'settings' => self::pick($opt),
-            'cache'    => $cache,
+            'settings'      => self::pick($opt),
+            'defaults_used' => self::defaults_used($opt),
+            'cache'         => $cache,
         ]);
     }
 }

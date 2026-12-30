@@ -55,10 +55,14 @@ $base = ['mode' => 'live', 'language' => 'site', 'gtm_id' => '', 'privacy_url' =
 reset_site($base);
 $r = $cb->get_settings(new WP_REST_Request());
 check('GET installed/active/version', $r['installed'] === true && $r['active'] === true && $r['version'] === '1.2.0');
-check('GET settings', $r['settings'] === ['mode' => 'live', 'gtm_id' => '', 'privacy_url' => 'https://example.nl/privacy/', 'language' => 'site', 'revision' => 3] && $r['stored'] === true);
+check('GET settings', $r['settings'] === ['mode' => 'live', 'gtm_id' => '', 'privacy_url' => 'https://example.nl/privacy/', 'language' => 'site', 'revision' => 3] && $r['stored'] === true && $r['defaults_used'] === []);
 reset_site(null, false, false);
 $r = $cb->get_settings(new WP_REST_Request());
 check('GET without plugin', $r['installed'] === false && $r['active'] === false && $r['version'] === null && $r['stored'] === false);
+check('GET without option: banner defaults', $r['settings'] === ['mode' => 'preview', 'gtm_id' => '', 'privacy_url' => '', 'language' => 'site', 'revision' => 1] && count($r['defaults_used']) === 5);
+reset_site(['gtm_id' => 'GTM-ABCD']);
+$r = $cb->get_settings(new WP_REST_Request());
+check('GET partial option: stored key + defaults', $r['settings']['gtm_id'] === 'GTM-ABCD' && $r['settings']['mode'] === 'preview' && $r['defaults_used'] === ['mode', 'privacy_url', 'language', 'revision']);
 
 // POST valid gtm_id
 reset_site($base);

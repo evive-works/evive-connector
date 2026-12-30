@@ -6,7 +6,8 @@ Add your change under "## Unreleased" at the top; the release gate turns it into
 
 - New REST route `/evive/v1/cookie-banner` (evive #882) for the evive Cookie Banner (plugin `evive-cookie-banner`),
   administrators only. **GET** returns whether the banner is installed and active, its version and its settings
-  (`mode`, `gtm_id`, `privacy_url`, `language`, `revision`; a key the option doesn't have is `null`). **POST**
+  (`mode`, `gtm_id`, `privacy_url`, `language`, `revision`; a key the option doesn't have gets the banner's
+  1.2.0 default and is listed in `defaults_used`). **POST**
   `{"gtm_id": "GTM-XXXXXXX"}` (and/or `privacy_url`) writes only those keys into the option `evive_cookie_banner` of
   the site of the request (Multisite: that site only), keeps every other key, returns the old values (`old`) so evive
   can undo it (`null` removes the key again, `""` empties it) and purges the page caches site-wide (LiteSpeed, WP
