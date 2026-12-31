@@ -2,7 +2,7 @@
 
 Add your change under "## Unreleased" at the top; the release gate turns it into "## X.Y.Z — date".
 
-## Unreleased
+## 1.9.0 — 2026-12-31
 
 - New REST route `/evive/v1/cookie-banner` (evive #882) for the evive Cookie Banner (plugin `evive-cookie-banner`),
   administrators only. **GET** returns whether the banner is installed and active, its version and its settings
